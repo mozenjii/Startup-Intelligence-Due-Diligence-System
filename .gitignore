@@ -1,0 +1,60 @@
+# Node dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-lock.yaml
+package-lock.json
+
+# Build outputs
+dist/
+build/
+.tmp/
+temp/
+
+# Logs
+*.log
+logs/
+*.out
+*.err
+
+# Environment variables
+.env
+.env.*
+.env.local
+.env.development
+.env.production
+.env.test
+
+# TypeScript build artifacts
+*.tsbuildinfo
+
+# Coverage / testing
+coverage/
+*.lcov
+
+# IDE/editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backend specific (Express)
+server/dist/
+server/build/
+# SQL backups or dumps
+*.bak
+*.sql
+*.db
+
+# Frontend specific (React)
+frontend/dist/
+frontend/build/
+
+# Misc
+*.tmp
+*.cache
