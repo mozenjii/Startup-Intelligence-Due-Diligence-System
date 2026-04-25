@@ -34,7 +34,16 @@ app.get("/api/db-test", async (req, res) => {
   }
 });
 
-
+// app.get("/api/test1", async (req, res) => {
+//     try {
+//         const pool = await getPool();
+//         const result = await pool.request().query("SELECT TOP 10 * FROM dbo.Startups");
+//         res.json(result.recordset);
+//     } catch (error) {
+//         console.error("Database query error:", error);
+//         res.status(500).json({ error: "Database query failed" });
+//     }
+// });
 
 app.listen(PORT, () => {
   console.log(`Server is listening on http://localhost:${PORT}`);
