@@ -3,8 +3,6 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-lock.yaml
-package-lock.json
 
 # Build outputs
 dist/
@@ -58,3 +56,6 @@ frontend/build/
 # Misc
 *.tmp
 *.cache
+
+#doc
+project-build-guide.md
