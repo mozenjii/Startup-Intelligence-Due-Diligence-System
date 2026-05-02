@@ -3,6 +3,8 @@ const cors = require('cors');
 require("dotenv").config();
 const { getPool } = require("./db/sql");
 const authRoutes = require("./routes/auth.routes");
+const authMiddleware = require("./middleware/auth.middleware");
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -17,6 +19,13 @@ app.get("/api/health",(req,res) => {
         service: "Startup Intelligence backend"
     });
 })
+
+app.get("/api/protected-test", authMiddleware, (req, res) => {
+  res.json({
+    message: "You accessed a protected route",
+    user: req.user,
+  });
+});
 
 app.get("/api/db-test", async (req, res) => {
   try {
