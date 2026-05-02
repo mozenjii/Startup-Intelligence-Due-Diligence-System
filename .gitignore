@@ -52,6 +52,8 @@ server/build/
 # Frontend specific (React)
 frontend/dist/
 frontend/build/
+frontend/.playwright-cli/
+frontend/output/
 
 # Misc
 *.tmp
