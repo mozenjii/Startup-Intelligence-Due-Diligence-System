@@ -4,6 +4,7 @@ require("dotenv").config();
 const { getPool } = require("./db/sql");
 const authRoutes = require("./routes/auth.routes");
 const authMiddleware = require("./middleware/auth.middleware");
+const roleMiddleware = require("./middleware/role.middleware");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -44,6 +45,12 @@ app.get("/api/db-test", async (req, res) => {
   }
 });
 
+app.get("/api/admin-test", authMiddleware, roleMiddleware("admin"), (req, res) => {
+  res.json({
+    message: "Admin route accessed",
+    user: req.user,
+  });
+});
 
 
 app.listen(PORT, () => {
