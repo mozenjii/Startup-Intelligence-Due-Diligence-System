@@ -1,4 +1,4 @@
-
+use SIDS;
 CREATE TABLE Sources (
     source_id BIGINT IDENTITY(1,1) PRIMARY KEY,
     source_name VARCHAR(255) NOT NULL,
@@ -146,3 +146,28 @@ CREATE TABLE IPOs (
     CONSTRAINT FK_IPO_Startup 
         FOREIGN KEY (startup_id) REFERENCES Startups(startup_id)
 );
+
+CREATE TABLE Users (
+    user_id INT IDENTITY(1,1) PRIMARY KEY,
+    username VARCHAR(75) NOT NULL UNIQUE,
+    password VARCHAR(200) NOT NULL,
+    role VARCHAR(10) Check (role IN ('analyst','admin'))
+);
+
+IF OBJECT_ID('dbo.Wishlist', 'U') IS NULL
+BEGIN
+    CREATE TABLE Wishlist (
+        wishlist_id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        user_id INT NOT NULL,
+        startup_id BIGINT NOT NULL,
+        notes NVARCHAR(500) NULL,
+        added_at DATETIME DEFAULT GETDATE(),
+        CONSTRAINT FK_Wishlist_User
+            FOREIGN KEY (user_id) REFERENCES Users(user_id),
+        CONSTRAINT FK_Wishlist_Startup
+            FOREIGN KEY (startup_id) REFERENCES Startups(startup_id),
+        CONSTRAINT UQ_Wishlist_UserStartup
+            UNIQUE (user_id, startup_id)
+    );
+END;
+

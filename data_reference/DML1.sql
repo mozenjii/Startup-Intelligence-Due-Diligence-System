@@ -3,6 +3,14 @@
 
 SET NOCOUNT ON;
 
+
+INSERT INTO Users (username, password, role)
+VALUES 
+  ('mohib', '12345', 'admin'),
+  ('momin', '54321', 'analyst');
+
+
+
 SET IDENTITY_INSERT Sources ON;
 INSERT INTO Sources (source_id, source_name, source_url, source_description, credibility_score, verified_status) VALUES
 (1, 'crunchbase_legacy_dump', 'https://www.crunchbase.com/', 'Generated from the provided Crunchbase legacy SQL dump files.', 4, 1),
