@@ -1,4 +1,4 @@
-
+use SIDS;
 CREATE TABLE Sources (
     source_id BIGINT IDENTITY(1,1) PRIMARY KEY,
     source_name VARCHAR(255) NOT NULL,
@@ -9,6 +9,7 @@ CREATE TABLE Sources (
     verified_status BIT DEFAULT 0,
     created_at DATETIME DEFAULT GETDATE()
 );
+
 
 
 CREATE TABLE Startups (
@@ -93,6 +94,9 @@ CREATE TABLE Investments (
         FOREIGN KEY (fund_id) REFERENCES Funds(fund_id)
 );
 
+ALTER TABLE Investments
+ADD CONSTRAINT UQ_Investments UNIQUE (funding_round_id, fund_id);
+
 
 CREATE TABLE Startup_Founders (
     startup_founder_id BIGINT IDENTITY(1,1) PRIMARY KEY,
@@ -104,6 +108,9 @@ CREATE TABLE Startup_Founders (
     CONSTRAINT FK_SF_Founder 
         FOREIGN KEY (founder_id) REFERENCES Founders(founder_id)
 );
+
+ALTER TABLE Startup_Founders
+ADD CONSTRAINT UQ_StartupFounder UNIQUE (startup_id, founder_id);
 
 
 CREATE TABLE Milestones (
@@ -145,4 +152,38 @@ CREATE TABLE IPOs (
     capital_raised DECIMAL(18,2),
     CONSTRAINT FK_IPO_Startup 
         FOREIGN KEY (startup_id) REFERENCES Startups(startup_id)
+);
+
+CREATE TABLE Users (
+    user_id INT IDENTITY(1,1) PRIMARY KEY,
+    username VARCHAR(75) NOT NULL UNIQUE,
+    password VARCHAR(200) NOT NULL,
+    role VARCHAR(10) Check (role IN ('analyst','admin'))
+);
+
+
+--WishList
+CREATE TABLE Wishlist (
+    wishlist_id   BIGINT   IDENTITY(1,1) PRIMARY KEY,
+    user_id       INT NOT NULL,
+    startup_id    BIGINT NOT NULL,
+    notes         NVARCHAR(500) NULL,                      
+    added_at      DATETIME DEFAULT GETDATE(),
+
+    CONSTRAINT FK_Wishlist_User
+        FOREIGN KEY (user_id)    REFERENCES Users(user_id),
+    CONSTRAINT FK_Wishlist_Startup
+        FOREIGN KEY (startup_id) REFERENCES Startups(startup_id),
+    CONSTRAINT UQ_Wishlist_UserStartup
+        UNIQUE (user_id, startup_id)                   
+);
+
+CREATE TABLE Audit_Log (
+        audit_id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        table_name VARCHAR(100) NOT NULL,
+        operation VARCHAR(10) NOT NULL,
+        record_id BIGINT NULL,
+        changed_by VARCHAR(75) DEFAULT SYSTEM_USER,
+        changed_at DATETIME DEFAULT GETDATE(),
+        details NVARCHAR(MAX) NULL
 );
