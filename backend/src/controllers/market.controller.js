@@ -1,11 +1,11 @@
-const { topFundedInsustries, emergingSectors, geographicFundingTrends, fundingGrowthOverTime } = require('../queries/market.queries');
+const { topFundedIndustries, emergingSectors, geographicFundingTrends, fundingGrowthOverTime } = require('../queries/market.queries');
 const { getPool } = require('../db/sql');
 
 
 const getTopFundedIndustries = async (req, res) => {
     try {
         const pool = await getPool();
-        const result = await pool.request().query(topFundedInsustries);
+        const result = await pool.request().query(topFundedIndustries);
         res.json({
             data: result.recordset,
             message: "Top funded industries retrieved successfully"
@@ -22,8 +22,8 @@ const getTopFundedIndustries = async (req, res) => {
 const getEmergingSectors = async (req, res) => {
     try{
         const pool = await getPool();   
-        const result = await pool.request().guery(emergingSectors);
-        res.jason({
+        const result = await pool.request().query(emergingSectors);
+        res.json({
             data : result.recordset,
             message: "Emerging sectors retrieved successfully"
         });
