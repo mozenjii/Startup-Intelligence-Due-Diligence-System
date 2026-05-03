@@ -3,6 +3,7 @@ const cors = require('cors');
 require("dotenv").config();
 const { getPool } = require("./db/sql");
 const authRoutes = require("./routes/auth.routes");
+const detailsRoutes = require("./routes/details.routes");
 const authMiddleware = require("./middleware/auth.middleware");
 const roleMiddleware = require("./middleware/role.middleware");
 
@@ -13,6 +14,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
+app.use("/api/details", detailsRoutes);
 
 app.get("/api/health",(req,res) => {
     res.json({
