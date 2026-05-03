@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 export type Role = "admin" | "analyst";
 
 export type User = {
+  user_id: number;
   username: string;
   role: Role;
   token: string;
@@ -17,6 +18,7 @@ export type Metric = {
 };
 
 export type TableRow = Record<string, string | number>;
+export type DataRow = Record<string, unknown>;
 
 export type ChartDatum = {
   label: string;
