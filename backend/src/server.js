@@ -13,7 +13,7 @@ const portfolioRoutes = require("./routes/portfolio.routes");
 const exitsRoutes = require("./routes/exits.routes");
 const adminRoutes = require("./routes/admin.routes");
 const wishlistRoutes = require("./routes/wishlist.routes");
-
+const detailsRoutes = require("./routes/details.routes");
 const authMiddleware = require("./middleware/auth.middleware");
 const roleMiddleware = require("./middleware/role.middleware");
 
@@ -34,8 +34,7 @@ app.use("/api/portfolio", portfolioRoutes);
 app.use("/api/exits", exitsRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/wishlist", wishlistRoutes);
-
-
+app.use("/api/details", detailsRoutes);
 
 app.get("/api/health",(req,res) => {
     res.json({
