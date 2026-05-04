@@ -106,7 +106,7 @@ const reportModules: ReportModule[] = [
     id: "market",
     title: "Market Intelligence",
     navLabel: "Market",
-    description: "Capital flow, sectors, geography, and funding growth from backend views.",
+    description: "Capital flow, sectors, geography, and funding growth across the startup market.",
     icon: BarChart3,
     tabs: [
       { id: "top-industries", label: "Top Industries", endpoint: "/api/market/top-funded-industries", fallback: fallbackRows("market", "top-industries"), chart: "bar" },
@@ -119,7 +119,7 @@ const reportModules: ReportModule[] = [
     id: "deal-sourcing",
     title: "Deal Sourcing",
     navLabel: "Deals",
-    description: "Backend-approved candidate discovery and founder signal screens.",
+    description: "Candidate discovery, funding filters, and founder signal screens.",
     icon: Target,
     tabs: [
       { id: "early-stage", label: "Early Stage", endpoint: "/api/deal-sourcing/early-stage-candidates", fallback: fallbackRows("deal-sourcing", "candidates"), chart: "bar" },
@@ -211,11 +211,11 @@ const sampleDealPayload = {
     verified_status: true,
   },
   startup: {
-    name: "SIDS Demo Startup",
-    domain: "sids-demo.com",
-    homepage_url: "https://sids-demo.com",
-    description: "Created from admin deal execution.",
-    overview: "A backend transaction demo record.",
+    name: "SIDS Example Startup",
+    domain: "sids-example.com",
+    homepage_url: "https://sids-example.com",
+    description: "Created from deal execution.",
+    overview: "A transaction example record.",
     category_code: "software",
     tag_list: "software,venture",
     status: "operating",
@@ -229,7 +229,7 @@ const sampleDealPayload = {
     role: "Founder & CEO",
   },
   fund: {
-    fund_name: "SIDS Demo Ventures",
+    fund_name: "SIDS Example Ventures",
     fund_type: "venture_capital",
     date: "2020-01-01",
     headquarters: "San Francisco, CA",
@@ -308,11 +308,12 @@ export function App() {
               <span>Startup Intelligence</span>
             </div>
           )}
-          <button className="icon-button" onClick={() => setCollapsed((value) => !value)} aria-label="Toggle navigation">
-            <Menu size={18} />
-          </button>
         </div>
         <nav className="sidebar-nav">
+          <button className="nav-toggle" onClick={() => setCollapsed((value) => !value)} title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>
+            <Menu size={18} />
+            {!collapsed && <span>Collapse</span>}
+          </button>
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -391,7 +392,7 @@ function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
         <div>
           <span>Startup Intelligence Due Diligence System</span>
           <h1>Navigate deal data with cleaner signals.</h1>
-          <p>Protected analytics, wishlist workflows, transaction-safe writes, and backend-backed reports in one workspace.</p>
+          <p>Market intelligence, diligence workflows, portfolio views, and protected data management in one workspace.</p>
         </div>
       </section>
 
@@ -432,9 +433,9 @@ function Dashboard({
   const confidence = useRows("/api/diligence/high-confidence", token, fallbackRows("diligence", "high-confidence"));
 
   const metricCards = [
-    { label: "Report Modules", value: String(reportModules.length), trend: "Implemented backend groups", icon: ListChecks },
-    { label: "Candidate Rows", value: String(topFunded.rows.length), trend: topFunded.live ? "Live top-funded endpoint" : "Fallback sample data", icon: Activity },
-    { label: "High Confidence", value: String(confidence.rows.length), trend: confidence.live ? "Verified source view" : "Awaiting backend data", icon: BadgeCheck },
+    { label: "Insight Modules", value: String(reportModules.length), trend: "Market, funding, diligence, and exits", icon: ListChecks },
+    { label: "Candidate Rows", value: String(topFunded.rows.length), trend: topFunded.live ? "Updated from current records" : "Sample records available", icon: Activity },
+    { label: "High Confidence", value: String(confidence.rows.length), trend: confidence.live ? "Verified source coverage" : "Source coverage preview", icon: BadgeCheck },
     { label: "Protected Writes", value: "3+", trend: "Deal, source, milestone, CRUD", icon: Database },
   ];
 
@@ -443,8 +444,8 @@ function Dashboard({
       <section className="hero-panel">
         <div>
           <span className="eyebrow">SIDS command deck</span>
-          <h1>Cleaner due diligence, mapped to the backend you built.</h1>
-          <p>Only implemented modules are visible. Each report panel calls its Express endpoint with auth and falls back quietly when SQL objects are not available yet.</p>
+          <h1>Startup intelligence for faster investment decisions.</h1>
+          <p>Review markets, source deals, validate diligence signals, monitor portfolios, and manage protected records from one focused workspace.</p>
           <div className="hero-actions">
             <button className="primary-button" onClick={() => onNavigate("deal-sourcing")}>
               <Target size={16} />
@@ -459,8 +460,8 @@ function Dashboard({
         <div className="hero-visual">
           <img src="/sids-logo.png" alt="" />
           <div>
-            <strong>{topFunded.live ? "Live" : "Fallback"}</strong>
-            <span>Backend signal status</span>
+            <strong>{topFunded.live ? "Updated" : "Preview"}</strong>
+            <span>Signal status</span>
           </div>
         </div>
       </section>
@@ -556,12 +557,12 @@ function ReportWorkspace({
           {activeTab.chart === "line" && <LineChart data={chartData} />}
           {activeTab.chart === "bar" && <BarChart data={chartData} />}
           {activeTab.chart === "donut" && <DonutChart data={chartData} />}
-          {activeTab.chart === "cards" && <InsightCards rows={rowsState.rows} />}
+          {activeTab.chart === "cards" && <InsightCards rows={rowsState.rows} onOpenReference={onOpenReference} />}
         </Panel>
         <Panel title="Data Status">
           <div className="health-card">
-            <StatusPill live={rowsState.live} label={rowsState.live ? "Live backend" : "Fallback"} />
-            <p>{rowsState.live ? rowsState.message || "Data returned successfully." : rowsState.message || "Using local fallback data until backend/SQL is ready."}</p>
+            <StatusPill live={rowsState.live} label={rowsState.live ? "Updated" : "Preview"} />
+            <p>{rowsState.live ? rowsState.message || "Records loaded successfully." : "Showing preview records until live records are available."}</p>
             <strong>{rowsState.rows.length}</strong>
             <span>rows available</span>
           </div>
@@ -586,7 +587,7 @@ function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenRe
     const result = await queryBackend<unknown>("/api/wishlist", token, [], {});
     setRows(normalizeRows(result.data));
     setLive(result.ok);
-    setMessage(result.message || (result.ok ? "Wishlist loaded" : "Wishlist requires the SQL objects to be applied."));
+    setMessage(result.message || (result.ok ? "Wishlist loaded" : "Wishlist records are not available yet."));
   };
 
   useEffect(() => {
@@ -604,6 +605,24 @@ function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenRe
       setStartupId("");
       setNotes("");
       setMessage("Wishlist item added.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Wishlist update failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateItem = async () => {
+    setBusy(true);
+    try {
+      await mutateBackend(`/api/wishlist/${startupId}`, token, {
+        method: "PUT",
+        body: JSON.stringify({ notes }),
+      });
+      setStartupId("");
+      setNotes("");
+      setMessage("Wishlist note updated.");
       await load();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Wishlist update failed.");
@@ -634,10 +653,10 @@ function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenRe
           <h1>Wishlist</h1>
           <p>Authenticated users can track startups without entering protected write screens.</p>
         </div>
-        <StatusPill live={live} label={live ? "Live" : "Needs SQL"} />
+        <StatusPill live={live} label={live ? "Updated" : "Unavailable"} />
       </section>
       <section className="wishlist-grid">
-        <Panel title="Add Startup">
+        <Panel title="Manage Startup">
           <form className="compact-form" onSubmit={addItem}>
             <label>
               Startup ID
@@ -650,6 +669,9 @@ function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenRe
             <button className="primary-button" disabled={busy || !startupId}>
               <Plus size={16} />
               Add to wishlist
+            </button>
+            <button className="secondary-button" type="button" disabled={busy || !startupId} onClick={updateItem}>
+              Update note
             </button>
             {message && <p className="form-note">{message}</p>}
           </form>
@@ -819,7 +841,7 @@ function AdminWorkspace({ token }: { token: string }) {
               Startup ID
               <input value={startupDeleteId} onChange={(event) => setStartupDeleteId(event.target.value)} />
             </label>
-            <p className="form-note">Deletes dependent investments, rounds, milestones, founder links, wishlist rows, IPOs, acquisitions, then the startup in one backend transaction.</p>
+            <p className="form-note">Deletes dependent investments, rounds, milestones, founder links, wishlist rows, IPOs, acquisitions, then the startup in one safe transaction.</p>
             <button className="secondary-button danger-text" disabled={busy || !startupDeleteId}>
               <Trash2 size={16} />
               Run safe delete
@@ -892,7 +914,7 @@ function Panel({ title, children, wide = false, status }: { title: string; child
     <section className={`panel ${wide ? "wide" : ""}`}>
       <div className="panel-heading">
         <h2>{title}</h2>
-        {status !== undefined && <StatusPill live={status} label={status ? "Live" : "Fallback"} />}
+        {status !== undefined && <StatusPill live={status} label={status ? "Updated" : "Preview"} />}
       </div>
       {children}
     </section>
@@ -928,7 +950,7 @@ function DataTable({
           {filterRows(rows, search).slice(0, 80).map((row, index) => (
             <tr key={index}>
               {columns.map((column) => {
-                const reference = getReferenceTarget(column, row);
+                const reference = getReferenceTarget(column, row) ?? getNameReferenceTarget(column, row);
                 return (
                   <td key={column}>
                     {reference && onOpenReference ? (
@@ -984,7 +1006,7 @@ function DetailModal({
       if (!mounted) return;
       setDetail(result.data);
       setLive(result.ok);
-      setMessage(result.message || (result.ok ? "Record detail loaded." : "Showing the visible row because detail lookup is unavailable."));
+      setMessage(result.message || (result.ok ? "Record detail loaded." : "Showing the visible row because full details are unavailable."));
       setLoading(false);
     });
 
@@ -1060,16 +1082,25 @@ function KeyValueGrid({ row, onOpenReference }: { row: DataRow; onOpenReference:
   );
 }
 
-function InsightCards({ rows }: { rows: DataRow[] }) {
+function InsightCards({ rows, onOpenReference }: { rows: DataRow[]; onOpenReference?: (target: ReferenceTarget) => void }) {
   if (!rows.length) return <EmptyState title="No insights loaded" />;
 
   return (
     <div className="insight-cards">
       {rows.slice(0, 6).map((row, index) => {
         const columns = Object.keys(row);
+        const titleReference = getRowPrimaryReference(row);
+        const title = displayValue(rowTitle(row));
         return (
           <article key={index}>
-            <strong>{displayValue(rowTitle(row))}</strong>
+            {titleReference && onOpenReference ? (
+              <button className="card-reference" onClick={() => onOpenReference(titleReference)}>
+                {title}
+                <ChevronRight size={13} />
+              </button>
+            ) : (
+              <strong>{title}</strong>
+            )}
             <span>{columns.slice(1, 4).map((column) => displayValue(row[column])).join(" / ")}</span>
           </article>
         );
@@ -1090,7 +1121,31 @@ function EmptyState({ title }: { title: string }) {
 function getColumns(rows: DataRow[]) {
   const all = rows.flatMap((row) => Object.keys(row));
   const unique = [...new Set(all)].filter((column) => column !== "section");
-  return unique.slice(0, 7);
+  const hasStartupName = rows.some((row) => unique.some((column) => isStartupNameColumn(column) && hasDisplayValue(row[column])));
+  const filtered = unique.filter((column) => !(hasStartupName && isStartupIdColumn(column)));
+  const priority = ["startup_name", "Startup Name", "Startup", "name"];
+
+  return filtered
+    .sort((left, right) => {
+      const leftPriority = priority.findIndex((column) => column.toLowerCase() === left.toLowerCase());
+      const rightPriority = priority.findIndex((column) => column.toLowerCase() === right.toLowerCase());
+      const normalizedLeft = leftPriority === -1 ? Number.MAX_SAFE_INTEGER : leftPriority;
+      const normalizedRight = rightPriority === -1 ? Number.MAX_SAFE_INTEGER : rightPriority;
+      return normalizedLeft - normalizedRight;
+    })
+    .slice(0, 7);
+}
+
+function isStartupNameColumn(column: string) {
+  return ["startup_name", "startup name", "startup", "name"].includes(column.toLowerCase());
+}
+
+function isStartupIdColumn(column: string) {
+  return ["startup_id", "startup id", "startupid"].includes(column.toLowerCase());
+}
+
+function hasDisplayValue(value: unknown) {
+  return value !== null && value !== undefined && value !== "";
 }
 
 const referenceColumns: Record<string, string> = {
@@ -1140,6 +1195,49 @@ function getReferenceTarget(column: string, row: DataRow): ReferenceTarget | nul
     label: referenceLabel(entity, id, row),
     snapshot: row,
   };
+}
+
+function getNameReferenceTarget(column: string, row: DataRow): ReferenceTarget | null {
+  const normalizedColumn = column.toLowerCase();
+  const mappings = [
+    { matches: ["startup_name", "startup name", "startup", "name"], idKeys: ["startup_id", "Startup ID", "StartupId"], entity: "startup" },
+    { matches: ["founder_name", "founder name"], idKeys: ["founder_id", "Founder ID", "FounderId"], entity: "founder" },
+    { matches: ["fund_name", "fund name"], idKeys: ["fund_id", "Fund ID", "FundId"], entity: "fund" },
+    { matches: ["source_name", "source name"], idKeys: ["source_id", "Source ID", "SourceId"], entity: "source" },
+  ];
+  const mapping = mappings.find((item) => item.matches.includes(normalizedColumn));
+  if (!mapping || !hasDisplayValue(row[column])) return null;
+
+  const idValue = mapping.idKeys.map((key) => row[key]).find((value) => Number.isFinite(parseNumber(value)));
+  const id = parseNumber(idValue);
+  if (!Number.isFinite(id) || id <= 0) return null;
+
+  return {
+    entity: mapping.entity,
+    id,
+    label: displayValue(row[column]),
+    snapshot: row,
+  };
+}
+
+function getRowPrimaryReference(row: DataRow): ReferenceTarget | null {
+  const preferredColumns = ["startup_name", "Startup Name", "Startup", "name", "founder_name", "Founder Name", "fund_name", "Fund Name", "source_name", "Source Name"];
+  for (const column of preferredColumns) {
+    if (row[column] !== undefined) {
+      const reference = getNameReferenceTarget(column, row);
+      if (reference) return reference;
+    }
+  }
+
+  const idColumns = ["startup_id", "founder_id", "fund_id", "source_id"];
+  for (const column of idColumns) {
+    if (row[column] !== undefined) {
+      const reference = getReferenceTarget(column, row);
+      if (reference) return reference;
+    }
+  }
+
+  return null;
 }
 
 function isPrimaryRowReference(entity: string, column: string, row: DataRow) {

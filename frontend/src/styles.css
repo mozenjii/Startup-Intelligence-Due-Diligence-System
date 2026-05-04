@@ -71,7 +71,7 @@ button:disabled {
 }
 
 .sidebar.is-collapsed {
-  flex-basis: 76px;
+  flex-basis: 74px;
 }
 
 .brand-row {
@@ -85,7 +85,7 @@ button:disabled {
 }
 
 .sidebar.is-collapsed .brand-row {
-  grid-template-columns: 42px auto;
+  grid-template-columns: 42px;
   justify-content: center;
 }
 
@@ -118,6 +118,10 @@ button:disabled {
   overflow-y: auto;
 }
 
+.sidebar.is-collapsed .sidebar-nav {
+  padding: 14px 11px;
+}
+
 .sidebar-nav button,
 .icon-button,
 .primary-button,
@@ -138,6 +142,15 @@ button:disabled {
   color: #2b4058;
   padding: 0 11px;
   text-align: left;
+}
+
+.sidebar.is-collapsed .sidebar-nav button {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-nav button.nav-toggle {
+  color: var(--navy);
 }
 
 .sidebar-nav button.active {
