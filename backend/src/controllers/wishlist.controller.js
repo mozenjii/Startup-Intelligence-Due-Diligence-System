@@ -7,8 +7,10 @@ const {
   updateWishlistNote,
   removeFromWishlist,
 } = require("../queries/wishlist.queries");
+const { getStartupById } = require("../queries/startup.queries");
 
 const getUserId = (req) => req.user && req.user.user_id;
+const firstRecord = (result) => (Array.isArray(result.recordset) ? result.recordset[0] || null : null);
 
 const listWishlist = async (req, res) => {
   try {
@@ -45,6 +47,15 @@ const addWishlistItem = async (req, res) => {
     }
 
     const pool = await getPool();
+    const startup = await pool
+      .request()
+      .input("startup_id", sql.BigInt, Number(startup_id))
+      .query(getStartupById);
+
+    if (startup.recordset.length === 0) {
+      return res.status(404).json({ message: "Startup not found. Choose a startup from the live startup list." });
+    }
+
     const result = await pool
       .request()
       .input("user_id", sql.Int, userId)
@@ -53,7 +64,7 @@ const addWishlistItem = async (req, res) => {
       .execute(addToWishlist);
 
     res.status(201).json({
-      data: result.recordset[0] || null,
+      data: firstRecord(result),
       message: "Wishlist item saved successfully",
     });
   } catch (error) {
@@ -89,7 +100,7 @@ const updateWishlistItem = async (req, res) => {
       .execute(updateWishlistNote);
 
     res.json({
-      data: result.recordset[0] || null,
+      data: firstRecord(result),
       message: "Wishlist note updated successfully",
     });
   } catch (error) {
@@ -119,7 +130,7 @@ const deleteWishlistItem = async (req, res) => {
       .execute(removeFromWishlist);
 
     res.json({
-      data: result.recordset[0] || null,
+      data: firstRecord(result),
       message: "Wishlist item removed successfully",
     });
   } catch (error) {

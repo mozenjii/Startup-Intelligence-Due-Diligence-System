@@ -577,6 +577,7 @@ function ReportWorkspace({
 
 function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenReference: (target: ReferenceTarget) => void }) {
   const [rows, setRows] = useState<DataRow[]>([]);
+  const [startupOptions, setStartupOptions] = useState<DataRow[]>([]);
   const [live, setLive] = useState(false);
   const [message, setMessage] = useState("");
   const [startupId, setStartupId] = useState("");
@@ -584,10 +585,15 @@ function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenRe
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const result = await queryBackend<unknown>("/api/wishlist", token, [], {});
-    setRows(normalizeRows(result.data));
-    setLive(result.ok);
-    setMessage(result.message || (result.ok ? "Wishlist loaded" : "Wishlist records are not available yet."));
+    const [wishlistResult, startupResult] = await Promise.all([
+      queryBackend<unknown>("/api/wishlist", token, [], {}),
+      queryBackend<unknown>("/api/startups?limit=75", token, [], {}),
+    ]);
+
+    setRows(normalizeRows(wishlistResult.data));
+    setStartupOptions(normalizeRows(startupResult.data));
+    setLive(wishlistResult.ok);
+    setMessage(wishlistResult.message || (wishlistResult.ok ? "Wishlist loaded" : "Wishlist records are not available yet."));
   };
 
   useEffect(() => {
@@ -659,9 +665,23 @@ function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenRe
         <Panel title="Manage Startup">
           <form className="compact-form" onSubmit={addItem}>
             <label>
-              Startup ID
-              <input value={startupId} onChange={(event) => setStartupId(event.target.value)} placeholder="Example: 1" />
+              Startup
+              <select value={startupId} onChange={(event) => setStartupId(event.target.value)}>
+                <option value="">Choose a live startup</option>
+                {startupOptions.map((startup) => {
+                  const id = startup.startup_id ?? startup.StartupId ?? startup["Startup ID"];
+                  if (!id) return null;
+                  return (
+                    <option key={String(id)} value={String(id)}>
+                      {displayValue(startup.name ?? startup.startup_name ?? startup.Startup ?? id)}
+                    </option>
+                  );
+                })}
+              </select>
             </label>
+            {startupOptions.length === 0 && (
+              <p className="form-note">Startup list is unavailable. Start the backend and refresh this page before adding wishlist rows.</p>
+            )}
             <label>
               Notes
               <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Why this startup is worth watching" />
