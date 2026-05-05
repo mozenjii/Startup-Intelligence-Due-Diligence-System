@@ -5,13 +5,16 @@ import {
   BadgeCheck,
   BarChart3,
   BriefcaseBusiness,
+  Building2,
   ChevronRight,
   CircleDollarSign,
   Database,
   Flag,
+  Globe2,
   Handshake,
   KeyRound,
   Landmark,
+  Layers3,
   LineChart as LineChartIcon,
   ListChecks,
   LogOut,
@@ -24,6 +27,8 @@ import {
   Search,
   ShieldCheck,
   ShipWheel,
+  SlidersHorizontal,
+  Sparkles,
   Star,
   Target,
   Trash2,
@@ -74,6 +79,38 @@ type RowsState = {
   loading: boolean;
   live: boolean;
   message?: string;
+};
+
+type PublicView = "landing" | "login";
+
+type DashboardChart = "bar" | "line" | "donut" | "cards";
+
+type DashboardFilters = {
+  topLimit: string;
+  country: string;
+  category: string;
+  stage: string;
+  investorType: string;
+  minFunding: string;
+  maxFunding: string;
+  minConfidence: string;
+  exitStatus: string;
+  keyword: string;
+};
+
+type AdminStatus = {
+  tone: "success" | "error";
+  title: string;
+  message: string;
+  data?: DataRow | DataRow[];
+};
+
+type AdminField = {
+  key: string;
+  label: string;
+  type?: "text" | "number" | "date" | "textarea" | "checkbox" | "password";
+  required?: boolean;
+  placeholder?: string;
 };
 
 type ReferenceTarget = {
@@ -270,22 +307,148 @@ const adminResources = [
   "users",
 ];
 
+const emptyDashboardFilters: DashboardFilters = {
+  topLimit: "100",
+  country: "",
+  category: "",
+  stage: "",
+  investorType: "",
+  minFunding: "",
+  maxFunding: "",
+  minConfidence: "",
+  exitStatus: "",
+  keyword: "",
+};
+
+const landingCapabilities = [
+  { title: "Global Market Intelligence", copy: "Track sector heat, geography, funding velocity, and emerging categories across startup markets.", icon: Globe2 },
+  { title: "Deal Sourcing Engine", copy: "Shortlist companies by capital raised, round stage, founder signal, country, investor pattern, and category.", icon: Target },
+  { title: "Diligence Traceability", copy: "Review source credibility, founder coverage, milestone history, and funding consistency before partner meetings.", icon: ShieldCheck },
+  { title: "Portfolio Exposure", copy: "Understand concentration by fund, sector, country, exit state, and category exposure in one operating view.", icon: BriefcaseBusiness },
+];
+
+const landingStats = [
+  { value: "27", label: "SQL-backed intelligence features" },
+  { value: "11", label: "focused VC workspaces" },
+  { value: "6+", label: "chart and table patterns" },
+  { value: "Admin", label: "governed data operations" },
+];
+
+const adminResourceFields: Record<string, AdminField[]> = {
+  sources: [
+    { key: "source_name", label: "Source Name", required: true },
+    { key: "source_url", label: "Source URL" },
+    { key: "source_description", label: "Description", type: "textarea" },
+    { key: "credibility_score", label: "Credibility Score", type: "number", placeholder: "0 to 5" },
+    { key: "verified_status", label: "Verified", type: "checkbox" },
+  ],
+  startups: [
+    { key: "name", label: "Startup Name", required: true },
+    { key: "domain", label: "Domain" },
+    { key: "homepage_url", label: "Homepage URL" },
+    { key: "description", label: "Description", type: "textarea" },
+    { key: "overview", label: "Overview", type: "textarea" },
+    { key: "category_code", label: "Category" },
+    { key: "tag_list", label: "Tags" },
+    { key: "status", label: "Status" },
+    { key: "founded_at", label: "Founded At", type: "date" },
+    { key: "closed_at", label: "Closed At", type: "date" },
+    { key: "country_code", label: "Country Code" },
+    { key: "funding_total", label: "Funding Total", type: "number" },
+    { key: "funding_rounds_count", label: "Funding Rounds", type: "number" },
+    { key: "first_funding_at", label: "First Funding Date", type: "date" },
+    { key: "last_funding_at", label: "Last Funding Date", type: "date" },
+    { key: "source_id", label: "Source ID", type: "number" },
+  ],
+  founders: [
+    { key: "first_name", label: "First Name" },
+    { key: "last_name", label: "Last Name" },
+    { key: "gender", label: "Gender" },
+    { key: "linkedin_url", label: "LinkedIn URL" },
+    { key: "twitter_url", label: "Twitter URL" },
+    { key: "biography", label: "Biography", type: "textarea" },
+    { key: "source_id", label: "Source ID", type: "number" },
+  ],
+  funds: [
+    { key: "fund_name", label: "Fund Name", required: true },
+    { key: "fund_type", label: "Fund Type" },
+    { key: "date", label: "Date", type: "date" },
+    { key: "headquarters", label: "Headquarters" },
+    { key: "assets_under_management", label: "Assets Under Management", type: "number" },
+    { key: "investment_focus", label: "Investment Focus" },
+    { key: "website_url", label: "Website URL" },
+    { key: "source_id", label: "Source ID", type: "number" },
+  ],
+  "funding-rounds": [
+    { key: "startup_id", label: "Startup ID", type: "number", required: true },
+    { key: "round_type", label: "Round Type" },
+    { key: "funding_amount", label: "Funding Amount", type: "number" },
+    { key: "announced_date", label: "Announced Date", type: "date" },
+    { key: "pre_money_valuation", label: "Pre-Money Valuation", type: "number" },
+    { key: "post_money_valuation", label: "Post-Money Valuation", type: "number" },
+  ],
+  investments: [
+    { key: "funding_round_id", label: "Funding Round ID", type: "number", required: true },
+    { key: "fund_id", label: "Fund ID", type: "number", required: true },
+    { key: "investment_amount", label: "Investment Amount", type: "number" },
+    { key: "is_lead_investor", label: "Lead Investor", type: "checkbox" },
+    { key: "date", label: "Date", type: "date" },
+  ],
+  "startup-founders": [
+    { key: "startup_id", label: "Startup ID", type: "number", required: true },
+    { key: "founder_id", label: "Founder ID", type: "number", required: true },
+    { key: "role", label: "Founder Role" },
+  ],
+  milestones: [
+    { key: "startup_id", label: "Startup ID", type: "number", required: true },
+    { key: "type", label: "Milestone Type", required: true },
+    { key: "date", label: "Date", type: "date" },
+    { key: "description", label: "Description", type: "textarea" },
+    { key: "source_id", label: "Source ID", type: "number" },
+  ],
+  acquisitions: [
+    { key: "acquiring_startup_id", label: "Acquiring Startup ID", type: "number" },
+    { key: "acquired_startup_id", label: "Acquired Startup ID", type: "number" },
+    { key: "price", label: "Price", type: "number" },
+    { key: "date", label: "Date", type: "date" },
+    { key: "source_id", label: "Source ID", type: "number" },
+  ],
+  ipos: [
+    { key: "startup_id", label: "Startup ID", type: "number", required: true },
+    { key: "date", label: "Date", type: "date" },
+    { key: "stock_exchange", label: "Stock Exchange" },
+    { key: "ipo_valuation", label: "IPO Valuation", type: "number" },
+    { key: "capital_raised", label: "Capital Raised", type: "number" },
+  ],
+  users: [
+    { key: "username", label: "Username", required: true },
+    { key: "password", label: "Password", type: "password" },
+    { key: "role", label: "Role", required: true, placeholder: "admin or analyst" },
+  ],
+};
+
 export function App() {
   const [session, setSession] = useState<User | null>(() => sessionStore.read());
+  const [publicView, setPublicView] = useState<PublicView>("landing");
   const [screen, setScreen] = useState<Screen>("dashboard");
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const [detailTarget, setDetailTarget] = useState<ReferenceTarget | null>(null);
 
   if (!session) {
-    return (
-      <LoginScreen
-        onLogin={(user) => {
-          sessionStore.write(user);
-          setSession(user);
-        }}
-      />
-    );
+    if (publicView === "login") {
+      return (
+        <LoginScreen
+          onBack={() => setPublicView("landing")}
+          onLogin={(user) => {
+            sessionStore.write(user);
+            setSession(user);
+          }}
+        />
+      );
+    }
+
+    return <LandingPage onLogin={() => setPublicView("login")} />;
   }
 
   const navItems = [
@@ -343,6 +506,7 @@ export function App() {
               onClick={() => {
                 sessionStore.clear();
                 setSession(null);
+                setPublicView("landing");
                 setScreen("dashboard");
               }}
               aria-label="Sign out"
@@ -364,7 +528,104 @@ export function App() {
   );
 }
 
-function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
+function LandingPage({ onLogin }: { onLogin: () => void }) {
+  return (
+    <main className="landing-page">
+      <header className="landing-nav">
+        <div className="landing-brand">
+          <img src="/sids-logo.png" alt="SIDS" />
+          <div>
+            <strong>SIDS</strong>
+            <span>Startup Intelligence & Due-Diligence System</span>
+          </div>
+        </div>
+        <button className="primary-button" onClick={onLogin}>
+          <KeyRound size={16} />
+          Enter Platform
+        </button>
+      </header>
+
+      <section className="landing-hero">
+        <div className="landing-hero-copy">
+          <span className="eyebrow">Global VC intelligence cockpit</span>
+          <h1>Source, diligence, benchmark, and monitor startups from one analyst-grade workspace.</h1>
+          <p>
+            SIDS gives venture teams a clean operating layer over market signals, funding history, founder credibility, fund networks,
+            portfolio exposure, exits, and governed admin workflows.
+          </p>
+          <div className="landing-actions">
+            <button className="primary-button" onClick={onLogin}>
+              <Sparkles size={16} />
+              Launch SIDS
+            </button>
+            <a className="secondary-link" href="#capabilities">Explore capabilities</a>
+          </div>
+        </div>
+
+        <div className="landing-terminal" aria-label="SIDS product summary">
+          <div className="terminal-header">
+            <span>Market Memory</span>
+            <StatusPill live label="Analyst Ready" />
+          </div>
+          <div className="terminal-grid">
+            {landingStats.map((stat) => (
+              <article key={stat.label}>
+                <strong>{stat.value}</strong>
+                <span>{stat.label}</span>
+              </article>
+            ))}
+          </div>
+          <div className="terminal-bars">
+            {["Funding growth", "Industry heat", "Exit comparison", "Portfolio exposure", "Founder traceability"].map((label, index) => (
+              <div key={label}>
+                <span>{label}</span>
+                <i style={{ width: `${92 - index * 9}%` }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="landing-band" id="capabilities">
+        <div>
+          <span className="eyebrow">What VCs use it for</span>
+          <h2>Structured intelligence for sourcing, diligence, portfolio review, and exits.</h2>
+        </div>
+        <div className="capability-grid">
+          {landingCapabilities.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article key={item.title}>
+                <Icon size={22} />
+                <strong>{item.title}</strong>
+                <p>{item.copy}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="landing-visuals">
+        <div>
+          <span className="eyebrow">Visualization coverage</span>
+          <h2>Charts and tables built for repeated investment review.</h2>
+          <p>
+            Analysts can move between funding momentum lines, category bars, country distribution donuts, diligence cards,
+            compact tables, startup detail drawers, and admin transaction forms without leaving the workspace.
+          </p>
+        </div>
+        <div className="visual-stack">
+          <article><LineChartIcon size={20} /><span>Funding Growth</span></article>
+          <article><BarChart3 size={20} /><span>Top Industries</span></article>
+          <article><PieChart size={20} /><span>Geographic Funding</span></article>
+          <article><Database size={20} /><span>Protected Data Ops</span></article>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function LoginScreen({ onLogin, onBack }: { onLogin: (user: User) => void; onBack: () => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -398,6 +659,7 @@ function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 
       <section className="login-panel">
         <form onSubmit={submit} className="login-card">
+          <button className="text-button" type="button" onClick={onBack}>Back to overview</button>
           <KeyRound size={22} />
           <h2>Sign in</h2>
           <label>
@@ -431,12 +693,23 @@ function Dashboard({
   const industries = useRows("/api/market/top-funded-industries", token, fallbackRows("market", "top-industries"));
   const growth = useRows("/api/market/funding-growth-over-time", token, fundingGrowth as unknown as DataRow[]);
   const confidence = useRows("/api/diligence/high-confidence", token, fallbackRows("diligence", "high-confidence"));
+  const [filters, setFilters] = useState<DashboardFilters>(emptyDashboardFilters);
+  const [momentumChart, setMomentumChart] = useState<DashboardChart>("line");
+  const [segmentChart, setSegmentChart] = useState<DashboardChart>("bar");
+  const filteredStartups = useMemo(() => applyDashboardFilters(topFunded.rows, filters), [filters, topFunded.rows]);
+  const filteredChartData = chartDataFromRows(filteredStartups, topIndustries);
+  const totalFilteredFunding = filteredStartups.reduce((sum, row) => sum + rowFunding(row), 0);
+  const activeFilters = dashboardFilterChips(filters);
+  const countryOptions = filterOptions(topFunded.rows, ["country_code", "country", "Country"]);
+  const categoryOptions = filterOptions(topFunded.rows, ["category_code", "category", "Category", "Sector"]);
+  const stageOptions = filterOptions(topFunded.rows, ["round_type", "stage", "Stage", "Round Type"]);
+  const investorOptions = ["venture capital", "angel", "corporate", "accelerator", "private equity", "seed fund"];
 
   const metricCards = [
     { label: "Insight Modules", value: String(reportModules.length), trend: "Market, funding, diligence, and exits", icon: ListChecks },
-    { label: "Candidate Rows", value: String(topFunded.rows.length), trend: topFunded.live ? "Updated from current records" : "Sample records available", icon: Activity },
+    { label: "Filtered Candidates", value: String(filteredStartups.length), trend: `${topFunded.rows.length} rows loaded`, icon: Activity },
     { label: "High Confidence", value: String(confidence.rows.length), trend: confidence.live ? "Verified source coverage" : "Source coverage preview", icon: BadgeCheck },
-    { label: "Protected Writes", value: "3+", trend: "Deal, source, milestone, CRUD", icon: Database },
+    { label: "Filtered Funding", value: compactMoney(totalFilteredFunding), trend: "Based on visible candidates", icon: CircleDollarSign },
   ];
 
   return (
@@ -466,6 +739,88 @@ function Dashboard({
         </div>
       </section>
 
+      <section className="kinetic-filter-panel">
+        <div className="filter-panel-heading">
+          <div>
+            <SlidersHorizontal size={20} />
+            <strong>Investment Lens</strong>
+            <span>Shape the dashboard around sourcing, diligence, and portfolio needs.</span>
+          </div>
+          <button className="secondary-button" onClick={() => setFilters(emptyDashboardFilters)}>
+            <RefreshCw size={16} />
+            Reset
+          </button>
+        </div>
+        <div className="filter-controls">
+          <label>
+            Rank
+            <select value={filters.topLimit} onChange={(event) => setFilters((current) => ({ ...current, topLimit: event.target.value }))}>
+              <option value="25">Top 25</option>
+              <option value="100">Top 100</option>
+              <option value="500">Top 500</option>
+              <option value="all">All loaded</option>
+            </select>
+          </label>
+          <label>
+            Country
+            <select value={filters.country} onChange={(event) => setFilters((current) => ({ ...current, country: event.target.value }))}>
+              <option value="">All countries</option>
+              {countryOptions.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+          <label>
+            Sector
+            <select value={filters.category} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}>
+              <option value="">All sectors</option>
+              {categoryOptions.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+          <label>
+            Stage
+            <select value={filters.stage} onChange={(event) => setFilters((current) => ({ ...current, stage: event.target.value }))}>
+              <option value="">All stages</option>
+              {stageOptions.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+          <label>
+            Investor
+            <select value={filters.investorType} onChange={(event) => setFilters((current) => ({ ...current, investorType: event.target.value }))}>
+              <option value="">Any investor</option>
+              {investorOptions.map((item) => <option key={item}>{prettyColumn(item)}</option>)}
+            </select>
+          </label>
+          <label>
+            Min Funding
+            <input inputMode="numeric" value={filters.minFunding} onChange={(event) => setFilters((current) => ({ ...current, minFunding: event.target.value }))} placeholder="1000000" />
+          </label>
+          <label>
+            Max Funding
+            <input inputMode="numeric" value={filters.maxFunding} onChange={(event) => setFilters((current) => ({ ...current, maxFunding: event.target.value }))} placeholder="100000000" />
+          </label>
+          <label>
+            Confidence
+            <input inputMode="numeric" value={filters.minConfidence} onChange={(event) => setFilters((current) => ({ ...current, minConfidence: event.target.value }))} placeholder="80+" />
+          </label>
+          <label>
+            Exit State
+            <select value={filters.exitStatus} onChange={(event) => setFilters((current) => ({ ...current, exitStatus: event.target.value }))}>
+              <option value="">Any status</option>
+              <option value="active">Active</option>
+              <option value="exited">Exited</option>
+              <option value="acquired">Acquired</option>
+              <option value="ipo">IPO</option>
+            </select>
+          </label>
+          <label className="filter-keyword">
+            Keyword
+            <input value={filters.keyword} onChange={(event) => setFilters((current) => ({ ...current, keyword: event.target.value }))} placeholder="AI, fintech, Stanford, venture..." />
+          </label>
+        </div>
+        <div className="filter-chips">
+          {activeFilters.length ? activeFilters.map((chip) => <span key={chip}>{chip}</span>) : <span>No filters active</span>}
+        </div>
+      </section>
+
       <section className="metric-grid">
         {metricCards.map((metric) => {
           const Icon = metric.icon;
@@ -482,13 +837,15 @@ function Dashboard({
 
       <section className="dashboard-grid">
         <Panel title="Funding Momentum" status={growth.live}>
-          <LineChart data={chartDataFromRows(growth.rows, fundingGrowth)} />
+          <ChartToolbar value={momentumChart} onChange={setMomentumChart} allowed={["line", "bar", "cards"]} />
+          <SwitchableChart type={momentumChart} rows={growth.rows} fallback={fundingGrowth} onOpenReference={onOpenReference} />
         </Panel>
-        <Panel title="Top Industries" status={industries.live}>
-          <BarChart data={chartDataFromRows(industries.rows, topIndustries)} />
+        <Panel title="Filtered Segments" status={topFunded.live || industries.live}>
+          <ChartToolbar value={segmentChart} onChange={setSegmentChart} allowed={["bar", "donut", "cards"]} />
+          <SwitchableChart type={segmentChart} rows={filteredStartups.length ? filteredStartups : industries.rows} fallback={filteredChartData} onOpenReference={onOpenReference} />
         </Panel>
         <Panel title="Startups To Review" wide status={topFunded.live}>
-          <DataTable rows={topFunded.rows.slice(0, 7)} search="" onOpenReference={onOpenReference} />
+          <DataTable rows={filteredStartups} search="" onOpenReference={onOpenReference} />
         </Panel>
         <Panel title="Recent Activity">
           <div className="activity-feed">
@@ -738,7 +1095,7 @@ function WishlistWorkspace({ token, onOpenReference }: { token: string; onOpenRe
 }
 
 function AdminWorkspace({ token }: { token: string }) {
-  const [dealPayload, setDealPayload] = useState(JSON.stringify(sampleDealPayload, null, 2));
+  const [dealForm, setDealForm] = useState(sampleDealPayload);
   const [sourceId, setSourceId] = useState("");
   const [credibility, setCredibility] = useState("4.5");
   const [verified, setVerified] = useState(true);
@@ -746,21 +1103,46 @@ function AdminWorkspace({ token }: { token: string }) {
   const [startupDeleteId, setStartupDeleteId] = useState("");
   const [resource, setResource] = useState("sources");
   const [recordId, setRecordId] = useState("");
-  const [recordPayload, setRecordPayload] = useState('{\n  "source_name": "Managed Source",\n  "credibility_score": 4.2,\n  "verified_status": true\n}');
-  const [status, setStatus] = useState("");
+  const [recordForm, setRecordForm] = useState<Record<string, unknown>>(() => defaultRecordForm("sources"));
+  const [status, setStatus] = useState<AdminStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const resourceFields = adminResourceFields[resource] ?? [];
+
+  useEffect(() => {
+    setRecordForm(defaultRecordForm(resource));
+    setRecordId("");
+  }, [resource]);
 
   const runAction = async (label: string, action: () => Promise<unknown>) => {
     setBusy(true);
-    setStatus("");
+    setStatus(null);
     try {
       const result = await action();
-      setStatus(`${label}: ${JSON.stringify(result)}`);
+      setStatus({
+        tone: "success",
+        title: label,
+        message: "Operation completed.",
+        data: normalizeStatusData(result),
+      });
     } catch (error) {
-      setStatus(`${label} failed: ${error instanceof Error ? error.message : "Request failed"}`);
+      setStatus({
+        tone: "error",
+        title: `${label} failed`,
+        message: error instanceof Error ? error.message : "Request failed",
+      });
     } finally {
       setBusy(false);
     }
+  };
+
+  const updateDealField = (section: keyof typeof sampleDealPayload, key: string, value: unknown) => {
+    setDealForm((current) => ({
+      ...current,
+      [section]: {
+        ...(current[section] as Record<string, unknown>),
+        [key]: value,
+      },
+    }));
   };
 
   return (
@@ -776,23 +1158,33 @@ function AdminWorkspace({ token }: { token: string }) {
 
       <section className="admin-grid">
         <Panel title="Deal Execution Transaction" wide>
-          <div className="json-action">
-            <textarea value={dealPayload} onChange={(event) => setDealPayload(event.target.value)} />
+          <div className="deal-form-grid">
+            <AdminFieldset title="Source" fields={adminResourceFields.sources.slice(0, 5)} values={dealForm.source} onChange={(key, value) => updateDealField("source", key, value)} />
+            <AdminFieldset title="Startup" fields={adminResourceFields.startups.filter((field) => field.key !== "source_id" && field.key !== "funding_total" && field.key !== "funding_rounds_count" && field.key !== "first_funding_at" && field.key !== "last_funding_at")} values={dealForm.startup} onChange={(key, value) => updateDealField("startup", key, value)} />
+            <AdminFieldset title="Founder" fields={[...adminResourceFields.founders.filter((field) => field.key !== "source_id"), { key: "role", label: "Role" }]} values={dealForm.founder} onChange={(key, value) => updateDealField("founder", key, value)} />
+            <AdminFieldset title="Fund" fields={adminResourceFields.funds.filter((field) => field.key !== "source_id")} values={dealForm.fund} onChange={(key, value) => updateDealField("fund", key, value)} />
+            <AdminFieldset title="Funding Round" fields={adminResourceFields["funding-rounds"].filter((field) => field.key !== "startup_id")} values={dealForm.funding_round} onChange={(key, value) => updateDealField("funding_round", key, value)} />
+            <AdminFieldset title="Investment" fields={adminResourceFields.investments.filter((field) => field.key !== "funding_round_id" && field.key !== "fund_id")} values={dealForm.investment} onChange={(key, value) => updateDealField("investment", key, value)} />
+            <AdminFieldset title="Milestone" fields={adminResourceFields.milestones.filter((field) => field.key !== "startup_id" && field.key !== "source_id")} values={dealForm.milestone} onChange={(key, value) => updateDealField("milestone", key, value)} />
+          </div>
+          <div className="form-action-row">
             <button
               className="primary-button"
               disabled={busy}
               onClick={() =>
                 runAction("Deal execution", async () => {
-                  const payload = JSON.parse(dealPayload) as unknown;
                   return mutateBackend("/api/admin/deal-execution", token, {
                     method: "POST",
-                    body: JSON.stringify(payload),
+                    body: JSON.stringify(dealForm),
                   });
                 })
               }
             >
               <CircleDollarSign size={16} />
               Create full deal
+            </button>
+            <button className="secondary-button" disabled={busy} onClick={() => setDealForm(sampleDealPayload)}>
+              Reset form
             </button>
           </div>
         </Panel>
@@ -870,7 +1262,7 @@ function AdminWorkspace({ token }: { token: string }) {
         </Panel>
 
         <Panel title="Generic Admin CRUD" wide>
-          <div className="crud-grid">
+          <div className="crud-grid form-crud-grid">
             <label>
               Resource
               <select value={resource} onChange={(event) => setResource(event.target.value)}>
@@ -881,18 +1273,148 @@ function AdminWorkspace({ token }: { token: string }) {
               Record ID for update/delete
               <input value={recordId} onChange={(event) => setRecordId(event.target.value)} placeholder="Optional for create" />
             </label>
-            <textarea value={recordPayload} onChange={(event) => setRecordPayload(event.target.value)} />
+            <div className="resource-form">
+              {resourceFields.map((field) => (
+                <AdminInput
+                  key={field.key}
+                  field={field}
+                  value={recordForm[field.key]}
+                  onChange={(value) => setRecordForm((current) => ({ ...current, [field.key]: value }))}
+                />
+              ))}
+            </div>
             <div className="crud-actions">
-              <button className="primary-button" disabled={busy} onClick={() => runAction("Create", () => mutateBackend(`/api/admin/${resource}`, token, { method: "POST", body: JSON.stringify(JSON.parse(recordPayload)) }))}>Create</button>
-              <button className="secondary-button" disabled={busy || !recordId} onClick={() => runAction("Update", () => mutateBackend(`/api/admin/${resource}/${recordId}`, token, { method: "PUT", body: JSON.stringify(JSON.parse(recordPayload)) }))}>Update</button>
+              <button className="primary-button" disabled={busy} onClick={() => runAction("Create", () => mutateBackend(`/api/admin/${resource}`, token, { method: "POST", body: JSON.stringify(cleanFormPayload(recordForm, resourceFields, true)) }))}>Create</button>
+              <button className="secondary-button" disabled={busy || !recordId} onClick={() => runAction("Update", () => mutateBackend(`/api/admin/${resource}/${recordId}`, token, { method: "PUT", body: JSON.stringify(cleanFormPayload(recordForm, resourceFields, false)) }))}>Update</button>
               <button className="secondary-button danger-text" disabled={busy || !recordId} onClick={() => runAction("Delete", () => mutateBackend(`/api/admin/${resource}/${recordId}`, token, { method: "DELETE" }))}>Delete</button>
             </div>
           </div>
         </Panel>
-        {status && <div className="status-console">{status}</div>}
+        {status && <AdminStatusCard status={status} />}
       </section>
     </div>
   );
+}
+
+function AdminFieldset({
+  title,
+  fields,
+  values,
+  onChange,
+}: {
+  title: string;
+  fields: AdminField[];
+  values: object;
+  onChange: (key: string, value: unknown) => void;
+}) {
+  const record = values as Record<string, unknown>;
+  return (
+    <fieldset className="admin-fieldset">
+      <legend>{title}</legend>
+      <div className="resource-form">
+        {fields.map((field) => (
+          <AdminInput key={field.key} field={field} value={record[field.key]} onChange={(value) => onChange(field.key, value)} />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function AdminInput({ field, value, onChange }: { field: AdminField; value: unknown; onChange: (value: unknown) => void }) {
+  if (field.type === "checkbox") {
+    return (
+      <label className="check-row admin-check">
+        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} />
+        {field.label}
+      </label>
+    );
+  }
+
+  if (field.type === "textarea") {
+    return (
+      <label>
+        {field.label}{field.required ? " *" : ""}
+        <textarea value={displayInputValue(value)} onChange={(event) => onChange(event.target.value)} placeholder={field.placeholder} />
+      </label>
+    );
+  }
+
+  return (
+    <label>
+      {field.label}{field.required ? " *" : ""}
+      <input
+        type={field.type ?? "text"}
+        value={displayInputValue(value)}
+        onChange={(event) => onChange(field.type === "number" ? event.target.value : event.target.value)}
+        placeholder={field.placeholder}
+      />
+    </label>
+  );
+}
+
+function AdminStatusCard({ status }: { status: AdminStatus }) {
+  const rows = Array.isArray(status.data) ? status.data : status.data ? [status.data] : [];
+
+  return (
+    <div className={`admin-status-card ${status.tone}`}>
+      <strong>{status.title}</strong>
+      <span>{status.message}</span>
+      {rows.length > 0 && (
+        <div className="status-result-grid">
+          {Object.entries(rows[0]).slice(0, 8).map(([key, value]) => (
+            <div key={key}>
+              <span>{prettyColumn(key)}</span>
+              <strong>{displayValue(value)}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function defaultRecordForm(resource: string) {
+  const fields = adminResourceFields[resource] ?? [];
+  return Object.fromEntries(fields.map((field) => [field.key, defaultFieldValue(field)]));
+}
+
+function defaultFieldValue(field: AdminField) {
+  if (field.type === "checkbox") return false;
+  if (field.key === "source_name") return "Managed Source";
+  if (field.key === "credibility_score") return "4.2";
+  if (field.key === "verified_status") return true;
+  if (field.key === "role") return "analyst";
+  return "";
+}
+
+function displayInputValue(value: unknown) {
+  return value === undefined || value === null ? "" : String(value);
+}
+
+function cleanFormPayload(values: Record<string, unknown>, fields: AdminField[], includeEmpty: boolean) {
+  return Object.fromEntries(
+    fields
+      .filter((field) => includeEmpty || field.type === "checkbox" || hasDisplayValue(values[field.key]))
+      .map((field) => [field.key, normalizeFormValue(values[field.key], field)]),
+  );
+}
+
+function normalizeFormValue(value: unknown, field: AdminField) {
+  if (field.type === "checkbox") return Boolean(value);
+  if (!hasDisplayValue(value)) return null;
+  if (field.type === "number") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : value;
+  }
+  return value;
+}
+
+function normalizeStatusData(result: unknown): DataRow | DataRow[] | undefined {
+  if (!result || typeof result !== "object") return undefined;
+  const data = (result as { data?: unknown }).data;
+  if (Array.isArray(data)) return data as DataRow[];
+  if (data && typeof data === "object") return data as DataRow;
+  return result as DataRow;
 }
 
 function useRows(endpoint: string, token: string, fallback: DataRow[]): RowsState & { reload: () => void } {
@@ -927,6 +1449,55 @@ function useRows(endpoint: string, token: string, fallback: DataRow[]): RowsStat
     ...state,
     reload: () => setTick((value) => value + 1),
   };
+}
+
+function ChartToolbar({
+  value,
+  onChange,
+  allowed,
+}: {
+  value: DashboardChart;
+  onChange: (value: DashboardChart) => void;
+  allowed: DashboardChart[];
+}) {
+  const icons: Record<DashboardChart, LucideIcon> = {
+    bar: BarChart3,
+    line: LineChartIcon,
+    donut: PieChart,
+    cards: Layers3,
+  };
+
+  return (
+    <div className="chart-toolbar" aria-label="Chart type">
+      {allowed.map((item) => {
+        const Icon = icons[item];
+        return (
+          <button key={item} className={value === item ? "active" : ""} onClick={() => onChange(item)} type="button" title={`${prettyColumn(item)} view`}>
+            <Icon size={15} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SwitchableChart({
+  type,
+  rows,
+  fallback,
+  onOpenReference,
+}: {
+  type: DashboardChart;
+  rows: DataRow[];
+  fallback: ChartDatum[];
+  onOpenReference?: (target: ReferenceTarget) => void;
+}) {
+  const chartData = chartDataFromRows(rows, fallback);
+
+  if (type === "line") return <LineChart data={chartData} />;
+  if (type === "donut") return <DonutChart data={chartData} />;
+  if (type === "cards") return <InsightCards rows={rows} onOpenReference={onOpenReference} />;
+  return <BarChart data={chartData} />;
 }
 
 function Panel({ title, children, wide = false, status }: { title: string; children: ReactNode; wide?: boolean; status?: boolean }) {
@@ -1345,6 +1916,79 @@ function chartDataFromRows(rows: DataRow[], fallback: ChartDatum[]): ChartDatum[
   });
 
   return data.length ? data : fallback;
+}
+
+function applyDashboardFilters(rows: DataRow[], filters: DashboardFilters) {
+  const minFunding = parseNumber(filters.minFunding);
+  const maxFunding = parseNumber(filters.maxFunding);
+  const minConfidence = parseNumber(filters.minConfidence);
+  const topLimit = filters.topLimit === "all" ? Number.POSITIVE_INFINITY : Number(filters.topLimit);
+
+  return rows
+    .filter((row) => {
+      const text = Object.values(row).join(" ").toLowerCase();
+      const funding = rowFunding(row);
+      const confidence = rowConfidence(row);
+      const country = rowText(row, ["country_code", "country", "Country"]);
+      const category = rowText(row, ["category_code", "category", "Category", "Sector", "Industry"]);
+      const stage = rowText(row, ["round_type", "stage", "Stage", "Round Type", "last_round"]);
+      const investor = rowText(row, ["fund_type", "investor_type", "Fund Type", "Investor Type", "fund_name", "Fund Name"]);
+      const status = rowText(row, ["exit_status", "status", "Exit Status", "Exit Type", "stage"]);
+
+      if (filters.country && country !== filters.country.toLowerCase()) return false;
+      if (filters.category && category !== filters.category.toLowerCase()) return false;
+      if (filters.stage && !stage.includes(filters.stage.toLowerCase())) return false;
+      if (filters.investorType && !investor.includes(filters.investorType.toLowerCase())) return false;
+      if (Number.isFinite(minFunding) && funding < minFunding) return false;
+      if (Number.isFinite(maxFunding) && funding > maxFunding) return false;
+      if (Number.isFinite(minConfidence) && confidence < minConfidence) return false;
+      if (filters.exitStatus && !status.includes(filters.exitStatus.toLowerCase())) return false;
+      if (filters.keyword && !text.includes(filters.keyword.toLowerCase())) return false;
+
+      return true;
+    })
+    .sort((left, right) => rowFunding(right) - rowFunding(left))
+    .slice(0, Number.isFinite(topLimit) ? topLimit : undefined);
+}
+
+function dashboardFilterChips(filters: DashboardFilters) {
+  return Object.entries(filters)
+    .filter(([, value]) => value !== "" && value !== "100")
+    .map(([key, value]) => `${prettyColumn(key)}: ${prettyColumn(value)}`);
+}
+
+function filterOptions(rows: DataRow[], keys: string[]) {
+  return [...new Set(rows.map((row) => displayValue(findRowValue(row, keys))).filter((value) => value !== "-"))]
+    .sort((left, right) => left.localeCompare(right))
+    .slice(0, 80);
+}
+
+function findRowValue(row: DataRow, keys: string[]) {
+  return keys.map((key) => row[key]).find((value) => hasDisplayValue(value));
+}
+
+function rowText(row: DataRow, keys: string[]) {
+  return displayValue(findRowValue(row, keys)).toLowerCase();
+}
+
+function rowFunding(row: DataRow) {
+  const value = findRowValue(row, ["funding_total", "funding_amount", "total_funding_usd", "Funding Total", "Total Funding USD", "Funding Total USD", "funding"]);
+  const parsed = parseNumber(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function rowConfidence(row: DataRow) {
+  const value = findRowValue(row, ["credibility_score", "confidence_score", "score", "Credibility Score", "Confidence Score", "score"]);
+  const parsed = parseNumber(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function compactMoney(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return "$0";
+  if (value >= 1_000_000_000) return `$${(value / 1_000_000_000).toFixed(1)}B`;
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
+  return `$${value.toLocaleString()}`;
 }
 
 function fallbackChart(moduleId: string): ChartDatum[] {
