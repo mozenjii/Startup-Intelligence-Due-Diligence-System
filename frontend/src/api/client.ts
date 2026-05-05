@@ -28,7 +28,13 @@ export const sessionStore = {
     if (!raw) return null;
 
     try {
-      return JSON.parse(raw) as User;
+      const user = JSON.parse(raw) as User;
+      if (!user.token || user.token.startsWith("demo-token-")) {
+        localStorage.removeItem(SESSION_KEY);
+        return null;
+      }
+
+      return user;
     } catch {
       localStorage.removeItem(SESSION_KEY);
       return null;
@@ -47,6 +53,11 @@ const buildHeaders = (token?: string, headers?: HeadersInit) => ({
   ...(token ? { Authorization: `Bearer ${token}` } : {}),
   ...headers,
 });
+
+function handleUnauthorized() {
+  sessionStore.clear();
+  window.dispatchEvent(new Event("sids:logout"));
+}
 
 export async function login(username: string, password: string): Promise<User> {
   const response = await fetch("/api/auth/login", {
@@ -83,6 +94,9 @@ export async function queryBackend<T>(
     const payload = (await response.json().catch(() => ({}))) as ApiEnvelope<T>;
 
     if (!response.ok) {
+      if (response.status === 401) {
+        handleUnauthorized();
+      }
       return { data: fallback, ok: false, message: payload.message || response.statusText };
     }
 
@@ -112,6 +126,9 @@ export async function mutateBackend<T>(
   const payload = (await response.json().catch(() => ({}))) as ApiEnvelope<T>;
 
   if (!response.ok) {
+    if (response.status === 401) {
+      handleUnauthorized();
+    }
     throw new Error(payload.message || response.statusText || "Request failed");
   }
 

@@ -456,6 +456,24 @@ export function App() {
   const [search, setSearch] = useState("");
   const [detailTarget, setDetailTarget] = useState<ReferenceTarget | null>(null);
 
+  useEffect(() => {
+    if (session?.token.startsWith("demo-token-")) {
+      sessionStore.clear();
+      setSession(null);
+      return undefined;
+    }
+
+    const handleLogout = () => {
+      setSession(null);
+      setPublicView("login");
+      setScreen("dashboard");
+      setDetailTarget(null);
+    };
+
+    window.addEventListener("sids:logout", handleLogout);
+    return () => window.removeEventListener("sids:logout", handleLogout);
+  }, [session?.token]);
+
   if (!session) {
     if (publicView === "login") {
       return (
@@ -771,13 +789,14 @@ function Dashboard({
   onNavigate: (screen: Screen) => void;
   onOpenReference: (target: ReferenceTarget) => void;
 }) {
-  const startupUniverse = useRows("/api/startups?limit=500", token, []);
-  const industries = useRows("/api/market/top-funded-industries", token, fallbackRows("market", "top-industries"));
-  const growth = useRows("/api/market/funding-growth-over-time", token, fundingGrowth as unknown as DataRow[]);
-  const confidence = useRows("/api/diligence/high-confidence", token, fallbackRows("diligence", "high-confidence"));
   const [filters, setFilters] = useState<DashboardFilters>(emptyDashboardFilters);
   const [momentumChart, setMomentumChart] = useState<DashboardChart>("line");
   const [segmentChart, setSegmentChart] = useState<DashboardChart>("bar");
+  const startupLimit = filters.topLimit === "500" || filters.topLimit === "all" ? 500 : 150;
+  const startupUniverse = useRows(`/api/startups?limit=${startupLimit}`, token, []);
+  const industries = useRows("/api/market/top-funded-industries", token, fallbackRows("market", "top-industries"));
+  const growth = useRows("/api/market/funding-growth-over-time", token, fundingGrowth as unknown as DataRow[]);
+  const confidence = useRows("/api/diligence/high-confidence", token, fallbackRows("diligence", "high-confidence"));
   const filteredStartups = useMemo(() => applyDashboardFilters(startupUniverse.rows, filters), [filters, startupUniverse.rows]);
   const filteredChartData = chartDataFromRows(filteredStartups, topIndustries);
   const totalFilteredFunding = filteredStartups.reduce((sum, row) => sum + rowFunding(row), 0);
@@ -791,7 +810,7 @@ function Dashboard({
   const metricCards = [
     { label: "Insight Modules", value: String(reportModules.length), trend: "Market, funding, diligence, and exits", icon: ListChecks },
     { label: "Filtered Candidates", value: String(filteredStartups.length), trend: `${startupUniverse.rows.length} live startup rows loaded`, icon: Activity },
-    { label: "High Confidence", value: String(confidence.rows.length), trend: confidence.live ? "Verified source coverage" : "Backend connection required", icon: BadgeCheck },
+    { label: "High Confidence", value: String(confidence.rows.length), trend: confidence.live ? "Verified source coverage" : "No records loaded yet", icon: BadgeCheck },
     { label: "Filtered Funding", value: compactMoney(totalFilteredFunding), trend: "Based on visible candidates", icon: CircleDollarSign },
   ];
 
@@ -816,7 +835,7 @@ function Dashboard({
         <div className="hero-visual">
           <img src="/sids-logo.png" alt="" />
           <div>
-            <strong>{startupUniverse.live ? "Live API" : "API needed"}</strong>
+            <strong>{startupUniverse.live ? "Connected" : "Reconnect"}</strong>
             <span>Signal status</span>
           </div>
         </div>
@@ -968,8 +987,8 @@ function ReportWorkspace({
   const filteredRows = filterRows(rowsState.rows, search);
   const Icon = module.icon;
   const reportVisual = (() => {
-    if (rowsState.loading) return <EmptyState title="Loading live chart data" />;
-    if (!rowsState.rows.length) return <EmptyState title="No live rows available" />;
+    if (rowsState.loading) return <EmptyState title="Loading chart data" />;
+    if (!rowsState.rows.length) return <EmptyState title="No rows returned" />;
 
     const chartData = chartDataFromRows(rowsState.rows, fallbackChart(module.id));
     if (activeTab.chart === "line") return <LineChart data={chartData} />;
@@ -1007,8 +1026,8 @@ function ReportWorkspace({
         </Panel>
         <Panel title="Data Status">
           <div className="health-card">
-            <StatusPill live={rowsState.live} label={rowsState.live ? "Updated" : "API needed"} />
-            <p>{rowsState.live ? rowsState.message || "Records loaded successfully." : rowsState.message || "Start the backend and refresh to load records."}</p>
+            <StatusPill live={rowsState.live} label={rowsState.live ? "Loaded" : "Unavailable"} />
+            <p>{rowsState.live ? rowsState.message || "Records loaded successfully." : rowsState.message || "Refresh after signing in again."}</p>
             <strong>{rowsState.rows.length}</strong>
             <span>rows available</span>
           </div>
@@ -1582,7 +1601,7 @@ function SwitchableChart({
   onOpenReference?: (target: ReferenceTarget) => void;
 }) {
   if (!rows.length) {
-    return <EmptyState title="No live rows available" />;
+    return <EmptyState title="No rows returned" />;
   }
 
   const chartData = chartDataFromRows(rows, fallback);
@@ -1593,12 +1612,11 @@ function SwitchableChart({
   return <BarChart data={chartData} />;
 }
 
-function Panel({ title, children, wide = false, status }: { title: string; children: ReactNode; wide?: boolean; status?: boolean }) {
+function Panel({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean; status?: boolean }) {
   return (
     <section className={`panel ${wide ? "wide" : ""}`}>
       <div className="panel-heading">
         <h2>{title}</h2>
-        {status !== undefined && <StatusPill live={status} label={status ? "Updated" : "API needed"} />}
       </div>
       {children}
     </section>
