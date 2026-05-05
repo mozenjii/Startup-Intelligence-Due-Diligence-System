@@ -4,7 +4,7 @@ const { listStartups } = require("../queries/startup.queries");
 
 const getStartups = async (req, res) => {
   try {
-    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 500);
     const search = typeof req.query.search === "string" && req.query.search.trim()
       ? req.query.search.trim()
       : null;

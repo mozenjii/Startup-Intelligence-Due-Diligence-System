@@ -1,39 +1,19 @@
 import {
-  Activity,
-  BadgeCheck,
   BarChart3,
   Building2,
-  CircleDollarSign,
   Database,
-  Flag,
   Globe2,
   Handshake,
-  Landmark,
   LineChart,
   Network,
   PieChart,
   Radar,
-  Rocket,
   ShieldCheck,
   Target,
   TrendingUp,
   Users,
 } from "lucide-react";
-import type { AppPage, ChartDatum, FeatureTab, Metric } from "../types";
-
-export const demoUsers = {
-  mohib: { password: "12345", role: "admin" },
-  momin: { password: "54321", role: "analyst" },
-} as const;
-
-export const dashboardMetrics: Metric[] = [
-  { label: "Total Startups", value: "52,389", trend: "+12.4% vs last period", tone: "blue", icon: Rocket },
-  { label: "Total Funding", value: "$184.2B", trend: "+8.1% trailing 12 months", tone: "green", icon: CircleDollarSign },
-  { label: "Funding Rounds", value: "18,742", trend: "+4.7% round activity", tone: "violet", icon: Activity },
-  { label: "Active Funds", value: "3,418", trend: "+312 active investors", tone: "amber", icon: Landmark },
-  { label: "High Confidence", value: "7,906", trend: "Verified source coverage", tone: "green", icon: BadgeCheck },
-  { label: "Total Exits", value: "1,284", trend: "+96 exits tracked", tone: "blue", icon: Flag },
-];
+import type { AppPage, ChartDatum, FeatureTab } from "../types";
 
 export const fundingGrowth: ChartDatum[] = [
   { label: "2019", value: 42, secondary: 820 },

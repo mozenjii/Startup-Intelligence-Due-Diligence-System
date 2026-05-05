@@ -40,8 +40,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { login, mutateBackend, normalizeRows, queryBackend, sessionStore } from "./api/client";
 import { BarChart, DonutChart, LineChart } from "./components/charts";
-import { dashboardMetrics, fundingGrowth, pages, topIndustries } from "./data/mockData";
-import { recentActivity, startups } from "./data/workspaceData";
+import { fundingGrowth, pages, topIndustries } from "./data/mockData";
 import type { ChartDatum, DataRow, Role, User } from "./types";
 
 type Screen =
@@ -334,6 +333,28 @@ const landingStats = [
   { value: "Admin", label: "governed data operations" },
 ];
 
+const coverageStats = [
+  { value: "52K+", label: "startup records ready for screening" },
+  { value: "$500B+", label: "funding history surfaced for review" },
+  { value: "200+", label: "countries and market regions" },
+  { value: "1.6M+", label: "round, exit, and investment signals" },
+  { value: "291K+", label: "fund and investor relationships" },
+  { value: "223K+", label: "acquisition and IPO references" },
+];
+
+const sectorGroups = [
+  { title: "Artificial Intelligence", tags: ["Generative AI", "Agentic AI", "AI Infrastructure", "Computer Vision", "Voice AI"] },
+  { title: "Disruptive Technology", tags: ["Robotics", "Blockchain", "Cybersecurity", "Climate Tech", "Semiconductors"] },
+  { title: "Financial Markets", tags: ["FinTech", "InsurTech", "Payments", "Capital Markets", "Private Credit"] },
+  { title: "Operating Verticals", tags: ["HealthTech", "EdTech", "Mobility", "FoodTech", "Enterprise SaaS"] },
+];
+
+const landingPersonas = [
+  { title: "Venture Capital Funds", copy: "Curate daily deal flow, compare rounds, and find outliers by geography, sector, stage, and funding velocity.", icon: Landmark },
+  { title: "Corp Dev & M&A", copy: "Track acquisition targets, exit timing, strategic investors, and market maps before outreach.", icon: Building2 },
+  { title: "Portfolio Teams", copy: "Monitor industry exposure, diversification, concentration, and exit readiness across funds.", icon: BriefcaseBusiness },
+];
+
 const adminResourceFields: Record<string, AdminField[]> = {
   sources: [
     { key: "source_name", label: "Source Name", required: true },
@@ -586,6 +607,22 @@ function LandingPage({ onLogin }: { onLogin: () => void }) {
         </div>
       </section>
 
+      <section className="coverage-section" aria-label="SIDS coverage">
+        <div className="coverage-intro">
+          <span className="eyebrow">Coverage built for global investors</span>
+          <h2>Crunch large startup memory into focused investment views.</h2>
+          <p>Move from broad market scanning to shortlists, diligence, portfolio exposure, and exits without losing context.</p>
+        </div>
+        <div className="coverage-grid">
+          {coverageStats.map((stat) => (
+            <article key={stat.label}>
+              <strong>{stat.value}</strong>
+              <span>{stat.label}</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="landing-band" id="capabilities">
         <div>
           <span className="eyebrow">What VCs use it for</span>
@@ -599,6 +636,42 @@ function LandingPage({ onLogin }: { onLogin: () => void }) {
                 <Icon size={22} />
                 <strong>{item.title}</strong>
                 <p>{item.copy}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="sector-section">
+        <div>
+          <span className="eyebrow">Market maps and taxonomies</span>
+          <h2>Explore sectors the way investment teams actually talk about them.</h2>
+        </div>
+        <div className="sector-grid">
+          {sectorGroups.map((group) => (
+            <article key={group.title}>
+              <strong>{group.title}</strong>
+              <div>
+                {group.tags.map((tag) => <span key={tag}>{tag}</span>)}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="persona-section">
+        <div>
+          <span className="eyebrow">Who it serves</span>
+          <h2>One workspace for investors, corp dev, and portfolio operators.</h2>
+        </div>
+        <div className="persona-grid">
+          {landingPersonas.map((persona) => {
+            const Icon = persona.icon;
+            return (
+              <article key={persona.title}>
+                <Icon size={22} />
+                <strong>{persona.title}</strong>
+                <p>{persona.copy}</p>
               </article>
             );
           })}
@@ -621,6 +694,15 @@ function LandingPage({ onLogin }: { onLogin: () => void }) {
           <article><Database size={20} /><span>Protected Data Ops</span></article>
         </div>
       </section>
+
+      <section className="landing-cta">
+        <span className="eyebrow">Start exploring</span>
+        <h2>Use SIDS to turn startup data into an investment operating system.</h2>
+        <button className="primary-button" onClick={onLogin}>
+          <KeyRound size={16} />
+          Enter Platform
+        </button>
+      </section>
     </main>
   );
 }
@@ -637,8 +719,8 @@ function LoginScreen({ onLogin, onBack }: { onLogin: (user: User) => void; onBac
     setError("");
     try {
       onLogin(await login(username, password));
-    } catch {
-      setError("Invalid credentials");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Login failed");
     } finally {
       setLoading(false);
     }
@@ -689,26 +771,27 @@ function Dashboard({
   onNavigate: (screen: Screen) => void;
   onOpenReference: (target: ReferenceTarget) => void;
 }) {
-  const topFunded = useRows("/api/fundraising/top-funded-startups", token, startups as unknown as DataRow[]);
+  const startupUniverse = useRows("/api/startups?limit=500", token, []);
   const industries = useRows("/api/market/top-funded-industries", token, fallbackRows("market", "top-industries"));
   const growth = useRows("/api/market/funding-growth-over-time", token, fundingGrowth as unknown as DataRow[]);
   const confidence = useRows("/api/diligence/high-confidence", token, fallbackRows("diligence", "high-confidence"));
   const [filters, setFilters] = useState<DashboardFilters>(emptyDashboardFilters);
   const [momentumChart, setMomentumChart] = useState<DashboardChart>("line");
   const [segmentChart, setSegmentChart] = useState<DashboardChart>("bar");
-  const filteredStartups = useMemo(() => applyDashboardFilters(topFunded.rows, filters), [filters, topFunded.rows]);
+  const filteredStartups = useMemo(() => applyDashboardFilters(startupUniverse.rows, filters), [filters, startupUniverse.rows]);
   const filteredChartData = chartDataFromRows(filteredStartups, topIndustries);
   const totalFilteredFunding = filteredStartups.reduce((sum, row) => sum + rowFunding(row), 0);
   const activeFilters = dashboardFilterChips(filters);
-  const countryOptions = filterOptions(topFunded.rows, ["country_code", "country", "Country"]);
-  const categoryOptions = filterOptions(topFunded.rows, ["category_code", "category", "Category", "Sector"]);
-  const stageOptions = filterOptions(topFunded.rows, ["round_type", "stage", "Stage", "Round Type"]);
-  const investorOptions = ["venture capital", "angel", "corporate", "accelerator", "private equity", "seed fund"];
+  const countryOptions = filterOptions(startupUniverse.rows, ["country_code", "country", "Country"]);
+  const categoryOptions = filterOptions(startupUniverse.rows, ["category_code", "category", "Category", "Sector"]);
+  const stageOptions = filterOptions(startupUniverse.rows, ["latest_round_type", "round_type", "stage", "Stage", "Round Type"]);
+  const investorOptions = filterOptions(startupUniverse.rows, ["investor_type", "fund_type", "Fund Type", "Investor Type"]);
+  const recentRows = startupUniverse.rows.slice(0, 5);
 
   const metricCards = [
     { label: "Insight Modules", value: String(reportModules.length), trend: "Market, funding, diligence, and exits", icon: ListChecks },
-    { label: "Filtered Candidates", value: String(filteredStartups.length), trend: `${topFunded.rows.length} rows loaded`, icon: Activity },
-    { label: "High Confidence", value: String(confidence.rows.length), trend: confidence.live ? "Verified source coverage" : "Source coverage preview", icon: BadgeCheck },
+    { label: "Filtered Candidates", value: String(filteredStartups.length), trend: `${startupUniverse.rows.length} live startup rows loaded`, icon: Activity },
+    { label: "High Confidence", value: String(confidence.rows.length), trend: confidence.live ? "Verified source coverage" : "Backend connection required", icon: BadgeCheck },
     { label: "Filtered Funding", value: compactMoney(totalFilteredFunding), trend: "Based on visible candidates", icon: CircleDollarSign },
   ];
 
@@ -733,7 +816,7 @@ function Dashboard({
         <div className="hero-visual">
           <img src="/sids-logo.png" alt="" />
           <div>
-            <strong>{topFunded.live ? "Updated" : "Preview"}</strong>
+            <strong>{startupUniverse.live ? "Live API" : "API needed"}</strong>
             <span>Signal status</span>
           </div>
         </div>
@@ -840,22 +923,22 @@ function Dashboard({
           <ChartToolbar value={momentumChart} onChange={setMomentumChart} allowed={["line", "bar", "cards"]} />
           <SwitchableChart type={momentumChart} rows={growth.rows} fallback={fundingGrowth} onOpenReference={onOpenReference} />
         </Panel>
-        <Panel title="Filtered Segments" status={topFunded.live || industries.live}>
+        <Panel title="Filtered Segments" status={startupUniverse.live || industries.live}>
           <ChartToolbar value={segmentChart} onChange={setSegmentChart} allowed={["bar", "donut", "cards"]} />
           <SwitchableChart type={segmentChart} rows={filteredStartups.length ? filteredStartups : industries.rows} fallback={filteredChartData} onOpenReference={onOpenReference} />
         </Panel>
-        <Panel title="Startups To Review" wide status={topFunded.live}>
-          <DataTable rows={filteredStartups} search="" onOpenReference={onOpenReference} />
+        <Panel title="Startups To Review" wide status={startupUniverse.live}>
+          {startupUniverse.loading ? <EmptyState title="Loading live startup records" /> : <DataTable rows={filteredStartups} search="" onOpenReference={onOpenReference} />}
         </Panel>
         <Panel title="Recent Activity">
           <div className="activity-feed">
-            {recentActivity.map((item) => (
-              <div key={`${item.company}-${item.action}`}>
-                <strong>{item.company}</strong>
-                <span>{item.action}</span>
-                <small>{item.amount} / {item.time}</small>
+            {recentRows.length ? recentRows.map((row) => (
+              <div key={String(row.startup_id ?? row.name)}>
+                <strong>{displayValue(row.name ?? row.startup_name ?? row.Startup)}</strong>
+                <span>{displayValue(row.latest_round_type ?? row.status ?? "Startup record")}</span>
+                <small>{compactMoney(rowFunding(row))} / {displayValue(row.country_code ?? row.country ?? "Global")}</small>
               </div>
-            ))}
+            )) : <EmptyState title="No live activity available" />}
           </div>
         </Panel>
       </section>
@@ -882,9 +965,18 @@ function ReportWorkspace({
 
   const activeTab = module.tabs.find((tab) => tab.id === activeTabId) ?? module.tabs[0];
   const rowsState = useRows(activeTab.endpoint, token, activeTab.fallback);
-  const chartData = chartDataFromRows(rowsState.rows, fallbackChart(module.id));
   const filteredRows = filterRows(rowsState.rows, search);
   const Icon = module.icon;
+  const reportVisual = (() => {
+    if (rowsState.loading) return <EmptyState title="Loading live chart data" />;
+    if (!rowsState.rows.length) return <EmptyState title="No live rows available" />;
+
+    const chartData = chartDataFromRows(rowsState.rows, fallbackChart(module.id));
+    if (activeTab.chart === "line") return <LineChart data={chartData} />;
+    if (activeTab.chart === "bar") return <BarChart data={chartData} />;
+    if (activeTab.chart === "donut") return <DonutChart data={chartData} />;
+    return <InsightCards rows={rowsState.rows} onOpenReference={onOpenReference} />;
+  })();
 
   return (
     <div className="module-page">
@@ -911,15 +1003,12 @@ function ReportWorkspace({
 
       <section className="report-grid">
         <Panel title={activeTab.label} status={rowsState.live}>
-          {activeTab.chart === "line" && <LineChart data={chartData} />}
-          {activeTab.chart === "bar" && <BarChart data={chartData} />}
-          {activeTab.chart === "donut" && <DonutChart data={chartData} />}
-          {activeTab.chart === "cards" && <InsightCards rows={rowsState.rows} onOpenReference={onOpenReference} />}
+          {reportVisual}
         </Panel>
         <Panel title="Data Status">
           <div className="health-card">
-            <StatusPill live={rowsState.live} label={rowsState.live ? "Updated" : "Preview"} />
-            <p>{rowsState.live ? rowsState.message || "Records loaded successfully." : "Showing preview records until live records are available."}</p>
+            <StatusPill live={rowsState.live} label={rowsState.live ? "Updated" : "API needed"} />
+            <p>{rowsState.live ? rowsState.message || "Records loaded successfully." : rowsState.message || "Start the backend and refresh to load records."}</p>
             <strong>{rowsState.rows.length}</strong>
             <span>rows available</span>
           </div>
@@ -1420,7 +1509,7 @@ function normalizeStatusData(result: unknown): DataRow | DataRow[] | undefined {
 function useRows(endpoint: string, token: string, fallback: DataRow[]): RowsState & { reload: () => void } {
   const [tick, setTick] = useState(0);
   const [state, setState] = useState<RowsState>({
-    rows: fallback,
+    rows: [],
     loading: true,
     live: false,
   });
@@ -1433,7 +1522,7 @@ function useRows(endpoint: string, token: string, fallback: DataRow[]): RowsStat
       if (!mounted) return;
       const rows = normalizeRows(result.data);
       setState({
-        rows: rows.length ? rows : fallback,
+        rows: result.ok ? rows : [],
         loading: false,
         live: result.ok,
         message: result.message,
@@ -1492,6 +1581,10 @@ function SwitchableChart({
   fallback: ChartDatum[];
   onOpenReference?: (target: ReferenceTarget) => void;
 }) {
+  if (!rows.length) {
+    return <EmptyState title="No live rows available" />;
+  }
+
   const chartData = chartDataFromRows(rows, fallback);
 
   if (type === "line") return <LineChart data={chartData} />;
@@ -1505,7 +1598,7 @@ function Panel({ title, children, wide = false, status }: { title: string; child
     <section className={`panel ${wide ? "wide" : ""}`}>
       <div className="panel-heading">
         <h2>{title}</h2>
-        {status !== undefined && <StatusPill live={status} label={status ? "Updated" : "Preview"} />}
+        {status !== undefined && <StatusPill live={status} label={status ? "Updated" : "API needed"} />}
       </div>
       {children}
     </section>

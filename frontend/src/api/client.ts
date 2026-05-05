@@ -1,4 +1,3 @@
-import { demoUsers } from "../data/mockData";
 import type { DataRow, Role, User } from "../types";
 
 const SESSION_KEY = "sids.session";
@@ -50,36 +49,23 @@ const buildHeaders = (token?: string, headers?: HeadersInit) => ({
 });
 
 export async function login(username: string, password: string): Promise<User> {
-  try {
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: buildHeaders(),
-      body: JSON.stringify({ username, password }),
-    });
+  const response = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: buildHeaders(),
+    body: JSON.stringify({ username, password }),
+  });
 
-    if (response.ok) {
-      const payload = (await response.json()) as LoginResponse;
-      return {
-        user_id: payload.user.user_id ?? (payload.user.role === "admin" ? 1 : 2),
-        username: payload.user.username,
-        role: payload.user.role,
-        token: payload.token,
-      };
-    }
-  } catch {
-    // The demo fallback keeps the interface usable before SQL Server is running.
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as ApiEnvelope<never>;
+    throw new Error(payload.message || "Invalid username or password");
   }
 
-  const demoUser = demoUsers[username as keyof typeof demoUsers];
-  if (!demoUser || demoUser.password !== password) {
-    throw new Error("Invalid username or password");
-  }
-
+  const payload = (await response.json()) as LoginResponse;
   return {
-    user_id: demoUser.role === "admin" ? 1 : 2,
-    username,
-    role: demoUser.role,
-    token: `demo-token-${username}`,
+    user_id: payload.user.user_id ?? (payload.user.role === "admin" ? 1 : 2),
+    username: payload.user.username,
+    role: payload.user.role,
+    token: payload.token,
   };
 }
 
