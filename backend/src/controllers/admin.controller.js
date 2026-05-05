@@ -291,7 +291,7 @@ const requireNestedFields = (body, requirements) => {
   return missing;
 };
 
-const insertAndReturnId = async (transaction, query, inputs, idName) => {
+const insertAndReturnId = async (transaction, query, inputs) => {
   const request = new sql.Request(transaction);
 
   inputs.forEach(([name, type, value]) => {
@@ -299,7 +299,7 @@ const insertAndReturnId = async (transaction, query, inputs, idName) => {
   });
 
   const result = await request.query(query);
-  return result.recordset[0][idName];
+  return result.recordset?.[0]?.id;
 };
 
 const createDealExecution = async (req, res) => {
@@ -337,8 +337,8 @@ const createDealExecution = async (req, res) => {
       transaction,
       `
         INSERT INTO Sources (source_name, source_url, source_description, credibility_score, verified_status)
-        OUTPUT INSERTED.source_id AS source_id
         VALUES (@source_name, @source_url, @source_description, @credibility_score, @verified_status);
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
       `,
       [
         ["source_name", sql.VarChar(255), source.source_name],
@@ -347,7 +347,6 @@ const createDealExecution = async (req, res) => {
         ["credibility_score", sql.Decimal(3, 2), source.credibility_score ?? 0],
         ["verified_status", sql.Bit, source.verified_status],
       ],
-      "source_id"
     );
 
     const startupId = await insertAndReturnId(
@@ -357,11 +356,11 @@ const createDealExecution = async (req, res) => {
           name, domain, homepage_url, description, overview, category_code, tag_list,
           status, founded_at, closed_at, country_code, source_id
         )
-        OUTPUT INSERTED.startup_id AS startup_id
         VALUES (
           @name, @domain, @homepage_url, @description, @overview, @category_code, @tag_list,
           @status, @founded_at, @closed_at, @country_code, @source_id
         );
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
       `,
       [
         ["name", sql.VarChar(255), startup.name],
@@ -377,15 +376,14 @@ const createDealExecution = async (req, res) => {
         ["country_code", sql.VarChar(10), startup.country_code],
         ["source_id", sql.BigInt, sourceId],
       ],
-      "startup_id"
     );
 
     const founderId = await insertAndReturnId(
       transaction,
       `
         INSERT INTO Founders (first_name, last_name, gender, linkedin_url, twitter_url, biography, source_id)
-        OUTPUT INSERTED.founder_id AS founder_id
         VALUES (@first_name, @last_name, @gender, @linkedin_url, @twitter_url, @biography, @source_id);
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
       `,
       [
         ["first_name", sql.VarChar(150), founder.first_name],
@@ -396,7 +394,6 @@ const createDealExecution = async (req, res) => {
         ["biography", sql.NVarChar(sql.MAX), founder.biography],
         ["source_id", sql.BigInt, sourceId],
       ],
-      "founder_id"
     );
 
     await new sql.Request(transaction)
@@ -415,11 +412,11 @@ const createDealExecution = async (req, res) => {
           fund_name, fund_type, [date], headquarters, assets_under_management,
           investment_focus, website_url, source_id
         )
-        OUTPUT INSERTED.fund_id AS fund_id
         VALUES (
           @fund_name, @fund_type, @date, @headquarters, @assets_under_management,
           @investment_focus, @website_url, @source_id
         );
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
       `,
       [
         ["fund_name", sql.VarChar(255), fund.fund_name],
@@ -431,7 +428,6 @@ const createDealExecution = async (req, res) => {
         ["website_url", sql.VarChar(500), fund.website_url],
         ["source_id", sql.BigInt, sourceId],
       ],
-      "fund_id"
     );
 
     const fundingRoundId = await insertAndReturnId(
@@ -440,10 +436,10 @@ const createDealExecution = async (req, res) => {
         INSERT INTO Funding_Rounds (
           startup_id, round_type, funding_amount, announced_date, pre_money_valuation, post_money_valuation
         )
-        OUTPUT INSERTED.funding_round_id AS funding_round_id
         VALUES (
           @startup_id, @round_type, @funding_amount, @announced_date, @pre_money_valuation, @post_money_valuation
         );
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
       `,
       [
         ["startup_id", sql.BigInt, startupId],
@@ -453,15 +449,14 @@ const createDealExecution = async (req, res) => {
         ["pre_money_valuation", sql.Decimal(18, 2), funding_round.pre_money_valuation],
         ["post_money_valuation", sql.Decimal(18, 2), funding_round.post_money_valuation],
       ],
-      "funding_round_id"
     );
 
     const investmentId = await insertAndReturnId(
       transaction,
       `
         INSERT INTO Investments (funding_round_id, fund_id, investment_amount, is_lead_investor, [date])
-        OUTPUT INSERTED.investment_id AS investment_id
         VALUES (@funding_round_id, @fund_id, @investment_amount, @is_lead_investor, @date);
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
       `,
       [
         ["funding_round_id", sql.BigInt, fundingRoundId],
@@ -470,15 +465,14 @@ const createDealExecution = async (req, res) => {
         ["is_lead_investor", sql.Bit, investment.is_lead_investor],
         ["date", sql.Date, investment.date],
       ],
-      "investment_id"
     );
 
     const milestoneId = await insertAndReturnId(
       transaction,
       `
         INSERT INTO Milestones (startup_id, type, [date], description, source_id)
-        OUTPUT INSERTED.milestone_id AS milestone_id
         VALUES (@startup_id, @type, @date, @description, @source_id);
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
       `,
       [
         ["startup_id", sql.BigInt, startupId],
@@ -487,7 +481,6 @@ const createDealExecution = async (req, res) => {
         ["description", sql.NVarChar(sql.MAX), milestone.description],
         ["source_id", sql.BigInt, sourceId],
       ],
-      "milestone_id"
     );
 
     await transaction.commit();

@@ -149,8 +149,8 @@ const buildInsertQuery = (config, fields) => {
 
   return `
     INSERT INTO ${config.table} (${columns})
-    OUTPUT INSERTED.${config.id} AS id
     VALUES (${values});
+    SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id;
   `;
 };
 
